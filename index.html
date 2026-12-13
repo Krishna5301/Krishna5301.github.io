@@ -109,6 +109,11 @@
     .project-desc { font-size: 0.9rem; color: var(--muted); line-height: 1.75; }
     .project-metric { font-family: var(--mono); font-size: 0.78rem; color: var(--green); font-weight: 500; }
     .project-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .project-media { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg2); }
+    .project-media video { display: block; width: 100%; height: auto; }
+    .media-caption { font-size: 0.78rem; color: var(--muted); padding: 0.5rem 0.8rem; border-top: 1px solid var(--border); background: #fff; }
+    .chart-box { border: 1px solid var(--border); border-radius: 10px; background: #fff; padding: 0.9rem 0.9rem 0.6rem; }
+    .chart-box canvas { width: 100% !important; height: 240px !important; }
     .tag { font-size: 0.72rem; font-family: var(--mono); color: var(--purple); background: rgba(109,40,217,0.08); border-radius: 4px; padding: 0.22rem 0.6rem; border: 1px solid rgba(109,40,217,0.15); }
 
     .arch-section { margin-top: 3rem; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
@@ -292,6 +297,10 @@
             hybrid search did not beat dense retrieval here, so it was not adopted. The repository documents
             each decision and its limits.
           </div>
+          <div class="chart-box">
+            <canvas id="v2chart" aria-label="Retrieval results for AskMyDoc v2 by method"></canvas>
+            <div class="media-caption" style="border-top:none;padding:0.4rem 0 0;">Retrieval quality on 68 test questions (hover for values). The reranker blend is a candidate, not yet adopted: it needs re-testing on held-out questions.</div>
+          </div>
           <div class="project-tags">
             <span class="tag">Python</span><span class="tag">PostgreSQL</span><span class="tag">pgvector</span>
             <span class="tag">OpenAI embeddings</span><span class="tag">BM25</span><span class="tag">Rerankers</span>
@@ -337,6 +346,10 @@
             wrong context and produces a confident wrong answer. AskMyDoc checks the question first and asks
             the user to clarify when it is too vague; otherwise it retrieves from FAISS and answers with the
             page numbers it used. Open source on GitHub.
+          </div>
+          <div class="project-media">
+            <video src="askmydoc_demo.mp4" poster="askmydoc_demo_poster.jpg" autoplay muted loop playsinline preload="metadata"></video>
+            <div class="media-caption">Demo (34 s): upload and index a document, a vague request gets a clarifying question, then an answer with page citations.</div>
           </div>
           <div class="project-tags">
             <span class="tag">LangChain</span><span class="tag">OpenAI</span><span class="tag">FAISS</span>
@@ -536,5 +549,34 @@ graph LR
 </footer>
 
 <script>mermaid.initialize({ startOnLoad: true, securityLevel: 'loose', flowchart: { curve: 'basis', padding: 24 } });</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+  (function () {
+    var el = document.getElementById('v2chart');
+    if (!el || typeof Chart === 'undefined') { if (el) el.parentElement.style.display = 'none'; return; }
+    new Chart(el, {
+      type: 'bar',
+      data: {
+        labels: ['Keyword only (BM25)', 'Hybrid (dense + BM25)', 'Dense (adopted)', 'Dense + reranker blend (candidate)'],
+        datasets: [
+          { label: 'Recall@1', data: [0.397, 0.735, 0.779, 0.838], backgroundColor: '#9db7dd' },
+          { label: 'Recall@5', data: [0.647, 0.912, 0.956, 0.971], backgroundColor: '#1a56a8' },
+          { label: 'MRR',      data: [0.504, 0.822, 0.864, 0.892], backgroundColor: '#0f766e' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+          tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + c.parsed.y.toFixed(3); } } }
+        },
+        scales: {
+          y: { min: 0, max: 1, ticks: { stepSize: 0.25, font: { size: 10 } }, grid: { color: '#eee' } },
+          x: { ticks: { font: { size: 10 } }, grid: { display: false } }
+        }
+      }
+    });
+  })();
+</script>
 </body>
 </html>
